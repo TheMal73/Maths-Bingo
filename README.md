@@ -9,6 +9,13 @@ A single-page classroom bingo game for GCSE maths resit learners. Open `index.ht
 4. When a student shouts bingo, press **Bingo!** for a fanfare and confetti. (A student playing on their own screen triggers it automatically when all 10 of their answers are called and crossed off.)
 5. Every question asked is added as a numbered bubble in the **Questions asked** panel. Tap a bubble (or **Show all answers**) to check a student's bingo; tick **Highlight called answers** to mark them on the board.
 
+## Printable cards
+Press **Print cards** to make a class set from the current game's 25 answers. Choose how many cards (up to 60) and either:
+- **10 empty boxes**, with all 25 answers listed so students choose their own, or
+- **10 answers already filled in**, a different random set on each card.
+
+Cards print 3 to a sheet of A4. Opened directly in a browser, **Print** prints them. In the hosted (Claude artifact) version, use **Download printable cards** to save an HTML file that opens the print window. Pressing New game deals new answers, so print the cards after choosing the topic and before starting the game.
+
 Keyboard: `N` / `→` next question, `A` reveal answer.
 
 Topics are grouped by area in the dropdown. Choose one narrow subtopic, *All …* for a whole area, or *Mixed (all topics)*:

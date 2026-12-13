@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GCSE maths bingo</title>
-<meta name="claude:search" content="A classroom bingo game for GCSE maths resit learners. Choose a narrow topic from the dropdown, such as fractions of amounts, converting fractions, decimals and percentages, or solving equations, and 25 freshly generated answers fill the board. Students pick 10, the teacher calls questions one at a time, and each question asked is kept as a numbered bubble down the side for checking a bingo. Bold red bingo-hall styling with yellow balls; each question is drawn with a spinning ball animation, ticking sound and chime, which can be muted.">
+<meta name="claude:search" content="A classroom bingo game for GCSE maths resit learners. Choose a narrow topic from the dropdown, such as fractions of amounts, converting fractions, decimals and percentages, or solving equations, and 25 freshly generated answers fill the board. Students pick 10, the teacher calls questions one at a time, and each question asked is kept as a numbered bubble down the side for checking a bingo. Bold red bingo-hall styling with yellow balls; each question is drawn with a spinning ball animation, ticking sound and chime, which can be muted. Printable bingo cards for students, blank or pre-filled, two to an A4 page.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
 <style>
@@ -117,6 +117,41 @@ aside .sub{font-size:14px;opacity:.85;margin:0}
 @keyframes rise{0%{transform:translateY(10px);opacity:0}100%{transform:none;opacity:1}}
 .stage.drawing{border-color:var(--yel2)}
 .stage.drawing .progress i{background:var(--yel2)}
+.dlg{position:fixed;inset:0;background:rgba(20,4,8,.6);z-index:10;display:grid;place-items:center;padding:16px}
+.dlg[hidden]{display:none}
+.dlgbox{background:var(--bg);color:var(--ink);border-radius:22px;width:min(980px,100%);max-height:100%;overflow:auto;padding:clamp(16px,3vw,28px);display:grid;gap:18px}
+.pctrl{display:grid;gap:12px}
+.pctrl h2{margin:0;font-size:clamp(26px,3vw,34px);line-height:1.05}
+.pnote{margin:0;color:var(--muted)}
+.prow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border:0;padding:0;margin:0}
+.prow legend{font-weight:800;padding:0;margin-bottom:4px}
+.prow label{font-weight:700}
+.prow input[type=number]{font:inherit;font-size:16px;width:6em;min-height:44px;border-radius:12px;border:2px solid var(--line);padding:0 10px;background:var(--card);color:var(--ink)}
+#printarea{background:#e9e4df;border-radius:16px;padding:12px;display:grid;gap:12px}
+.pcard{background:#fff;color:#1a1a1a;border:3px solid #1a1a1a;border-radius:14px;padding:10px 14px;font-family:Nunito,system-ui,sans-serif;break-inside:avoid;page-break-inside:avoid}
+.pcard header{all:unset;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.pcard h3{margin:0;font:700 26px/1 Fredoka,Nunito,sans-serif;margin-right:auto}
+.pcard .pt{font-weight:800;font-size:13px}
+.pcard .pn{display:flex;gap:14px;margin:6px 0 8px;font-weight:700;font-size:14px}
+.pcard .pn span{flex:1;border-bottom:1.5px solid #1a1a1a;min-width:0}
+.pgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:2px solid #1a1a1a;border-radius:8px;overflow:hidden}
+.pgrid div{min-height:66px;display:grid;place-items:center;text-align:center;font:600 20px/1.1 Fredoka,Nunito,sans-serif;padding:4px;border-right:1.5px solid #1a1a1a;border-bottom:1.5px solid #1a1a1a;overflow-wrap:anywhere}
+.pgrid div:nth-child(5n){border-right:0}.pgrid div:nth-child(n+6){border-bottom:0}
+.plist{margin:8px 0 0;font-size:12px}
+.plist b{display:block;margin-bottom:4px}
+.plist ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px}
+.plist li{border:1px solid #888;border-radius:6px;padding:1px 6px;font:600 13px/1.4 Fredoka,Nunito,sans-serif}
+.pcard .pfoot{margin-top:8px;font-size:11px;color:#555}
+@media print{
+  @page{size:A4 portrait;margin:10mm}
+  body{background:#fff}
+  body>*:not(#printdlg){display:none!important}
+  .dlg{position:static;background:none;padding:0;display:block}
+  .dlgbox{all:unset;display:block}
+  .pctrl{display:none}
+  #printarea{all:unset;display:grid;gap:5mm}
+  .pcard{border-radius:10px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -129,6 +164,7 @@ aside .sub{font-size:14px;opacity:.85;margin:0}
     <button class="btn" id="newgame" type="button">New game</button>
     <button class="btn ghost" id="full" type="button">Full screen</button>
     <button class="btn ghost" id="sound" type="button" aria-pressed="true">Sound on</button>
+    <button class="btn ghost" id="printbtn" type="button">Print cards</button>
   </div>
 </header>
 <div class="confirm" id="confirm" role="alert">
@@ -175,6 +211,31 @@ aside .sub{font-size:14px;opacity:.85;margin:0}
     <ol class="bubbles" id="bubbles"></ol>
   </aside>
 </main>
+
+<div class="dlg" id="printdlg" role="dialog" aria-modal="true" aria-labelledby="ptitle" hidden>
+  <div class="dlgbox">
+    <div class="pctrl">
+      <h2 id="ptitle">Printable bingo cards</h2>
+      <p class="pnote" id="pinfo"></p>
+      <div class="prow">
+        <label for="pcount">Number of cards</label>
+        <input id="pcount" type="number" min="1" max="60" value="30" inputmode="numeric">
+      </div>
+      <fieldset class="prow">
+        <legend>On each card</legend>
+        <label class="toggle"><input type="radio" name="pmode" id="pblank" value="blank" checked> 10 empty boxes, with all 25 answers listed to choose from</label>
+        <label class="toggle"><input type="radio" name="pmode" id="prand" value="random"> 10 different answers already filled in on each card</label>
+      </fieldset>
+      <div class="actions">
+        <button class="btn blue" id="pgo" type="button">Print</button>
+        <button class="btn" id="pdl" type="button" hidden>Download printable cards</button>
+        <button class="btn ghost" id="pclose" type="button">Close</button>
+      </div>
+      <p class="pnote" id="pmsg" role="status"></p>
+    </div>
+    <div id="printarea"></div>
+  </div>
+</div>
 
 <script>
 {
@@ -616,7 +677,7 @@ $("bubbles").addEventListener("click", e => {
   render();
 });
 document.addEventListener("keydown", e => {
-  if (e.target.closest("select,input") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!$("printdlg").hidden || e.target.closest("select,input") || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === "n" || e.key === "N" || e.key === "ArrowRight") { e.preventDefault(); next(); }
   else if ((e.key === "a" || e.key === "A") && S.pos >= 0 && !rolling) { S.revealed = !S.revealed; render(); }
 });
@@ -625,6 +686,57 @@ function start(saved) {
   if (saved && saved.items && TOPICS[saved.topic]) { S = saved; render(); }
   else newGame(MIXED);
 }
+const framed = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+let dl = null;
+try { window.claude?.use?.("downloads")?.then(d => { dl = d; $("pdl").hidden = !d && framed; }).catch(() => {}); } catch (e) {}
+const answers = () => S.board.map(i => S.items[i].a);
+function cardHTML(no, mode, total) {
+  const T = TOPICS[S.topic], all = answers();
+  const cells = mode === "random" ? shuffle(all).slice(0, 10) : Array(10).fill("");
+  return `<article class="pcard"><header><h3>Maths bingo</h3><span class="pt">${esc(T.area ? T.area + (T.single ? " · " + T.label : "") : T.label)}</span><span class="pt">Card ${no} of ${total}</span></header>
+    <div class="pn">Name <span></span> Date <span></span></div>
+    <div class="pgrid">${cells.map(a => `<div>${fmt(a)}</div>`).join("")}</div>
+    ${mode === "random" ? `<p class="pfoot">Cross off an answer when its question is called. Shout bingo when all 10 are crossed off.</p>`
+      : `<div class="plist"><b>Choose any 10 of these answers and write one in each box:</b><ul>${all.map(a => `<li>${fmt(a)}</li>`).join("")}</ul></div>`}
+  </article>`;
+}
+function buildCards() {
+  const n = Math.max(1, Math.min(60, Math.round(+$("pcount").value) || 30)), mode = $("prand").checked ? "random" : "blank";
+  return Array.from({ length: n }, (_, k) => cardHTML(k + 1, mode, n)).join("");
+}
+function preview() { $("printarea").innerHTML = buildCards(); $("pmsg").textContent = ""; }
+function openPrint() {
+  $("pinfo").textContent = `These cards use this game's 25 answers (${TOPICS[S.topic].label}). Pressing New game deals new answers, so print again after changing topic.` +
+    (S.pos >= 0 ? " This game has already started." : "");
+  $("pgo").hidden = framed;
+  $("pdl").hidden = framed && !dl;
+  if (framed && !dl) $("pmsg").textContent = "Printing and downloading are not available in this view. Open the artifact in claude.ai or open index.html in a browser to print.";
+  $("printdlg").hidden = false; preview(); $("pcount").focus();
+}
+$("printbtn").addEventListener("click", openPrint);
+$("pclose").addEventListener("click", () => { $("printdlg").hidden = true; $("printbtn").focus(); });
+$("printdlg").addEventListener("keydown", e => { if (e.key === "Escape") $("pclose").click(); e.stopPropagation(); });
+$("printdlg").addEventListener("click", e => { if (e.target === $("printdlg")) $("pclose").click(); });
+$("pcount").addEventListener("change", preview);
+$("pblank").addEventListener("change", preview);
+$("prand").addEventListener("change", preview);
+$("pgo").addEventListener("click", () => { try { window.print(); } catch (e) { $("pmsg").textContent = "Printing was blocked. Use Download printable cards instead."; } });
+$("pdl").addEventListener("click", async () => {
+  const css = [...document.styleSheets].flatMap(sh => { try { return [...sh.cssRules].map(r => r.cssText); } catch (e) { return []; } })
+    .filter(t => /^(\.pcard|\.pgrid|\.plist|\.frac|\.mix)/.test(t)).join("\n");
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Maths bingo cards</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
+<style>*{box-sizing:border-box}body{margin:0;padding:16px;font-family:Nunito,system-ui,sans-serif;display:grid;gap:5mm;max-width:190mm;margin:auto}@page{size:A4 portrait;margin:10mm}@media print{body{padding:0}}
+${css}</style></head><body>${$("printarea").innerHTML}<script>addEventListener("load",()=>setTimeout(()=>print(),400))<\/script></body></html>`;
+  const name = `maths-bingo-cards-${TOPICS[S.topic].label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.html`;
+  if (dl) {
+    try { await dl.save({ filename: name, data: html }); $("pmsg").textContent = "Saved. Open the file in your browser and it will open the print window."; }
+    catch (e) { $("pmsg").textContent = e && e.code === "declined" ? "Download cancelled." : "The download did not work in this view."; }
+  } else {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([html], { type: "text/html" })); a.download = name;
+    document.body.append(a); a.click(); a.remove(); $("pmsg").textContent = "Downloaded. Open the file and print it.";
+  }
+});
 window.claude?.hot?.snapshot?.(() => S);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
