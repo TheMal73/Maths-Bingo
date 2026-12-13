@@ -565,20 +565,74 @@ function newGame(topic) { stopRoll(); $("bingo").classList.remove("on"); S = dea
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 let ac = null, soundOn = true;
 try { soundOn = localStorage.getItem("maths-bingo-sound") !== "off"; } catch (e) {}
+try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
 function audio() {
   if (!soundOn) return null;
-  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac; } catch (e) { return null; }
+  try {
+    if (!ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      const g = ac.createGain(), c = ac.createDynamicsCompressor();
+      g.gain.value = 1.6; g.connect(c).connect(ac.destination); ac.out = g;
+    }
+    if (ac.state !== "running") ac.resume();
+    return ac;
+  } catch (e) { return null; }
 }
+// Wake the audio engine inside a real tap or key press: some browsers (Safari, iPad)
+// keep audio silent if it is first started from a timer.
+function unlock() {
+  const a = audio(); if (!a || a.unlocked) return;
+  try { const src = a.createBufferSource(); src.buffer = a.createBuffer(1, 1, 22050); src.connect(a.destination); src.start(0); a.unlocked = true; } catch (e) {}
+}
+document.addEventListener("pointerdown", unlock, true);
+document.addEventListener("keydown", unlock, true);
+// The fanfare is rendered once into a WAV clip and played through an audio element,
+// which plays even where synthesised Web Audio is muted (e.g. iPhone silent switch).
+const FANFARE_URL = (() => {
+  try {
+    const sr = 44100, len = Math.floor(sr * 2.4), d = new Float32Array(len);
+    const voice = (f, at, dur, vol, harm) => {
+      const s0 = Math.floor(at * sr), n = Math.min(len - s0, Math.floor(dur * sr));
+      for (let i = 0; i < n; i++) {
+        const t = i / sr, env = Math.min(1, t / 0.008) * Math.exp(-4.5 * t / dur) * (1 + 0.04 * Math.sin(2 * Math.PI * 5.5 * t));
+        let v = 0; for (let h = 1; h <= harm; h++) v += Math.sin(2 * Math.PI * f * h * t) / h;
+        d[s0 + i] += vol * env * v;
+      }
+    };
+    [[523, 0], [659, 0.12], [784, 0.24], [784, 0.36]].forEach(([f, at]) => voice(f, at, 0.2, 0.32, 5));
+    [523, 659, 784, 1047].forEach(f => voice(f, 0.5, 1.8, 0.22, 5));
+    voice(262, 0.5, 1.8, 0.25, 3);
+    for (let i = 0; i < 14; i++) voice(1800 + Math.random() * 1800, 0.6 + i * 0.08, 0.18, 0.08, 1);
+    let peak = 0; for (const v of d) peak = Math.max(peak, Math.abs(v));
+    const buf = new DataView(new ArrayBuffer(44 + len * 2)), str = (o, t) => [...t].forEach((c, i) => buf.setUint8(o + i, c.charCodeAt(0)));
+    str(0, "RIFF"); buf.setUint32(4, 36 + len * 2, true); str(8, "WAVEfmt "); buf.setUint32(16, 16, true); buf.setUint16(20, 1, true); buf.setUint16(22, 1, true);
+    buf.setUint32(24, sr, true); buf.setUint32(28, sr * 2, true); buf.setUint16(32, 2, true); buf.setUint16(34, 16, true); str(36, "data"); buf.setUint32(40, len * 2, true);
+    for (let i = 0; i < len; i++) buf.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i] * 0.95 / peak)) * 32767, true);
+    return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  } catch (e) { return null; }
+})();
+const fanfareEl = FANFARE_URL ? new Audio(FANFARE_URL) : null;
+if (fanfareEl) fanfareEl.preload = "auto";
 function tone(freq, dur, type, vol, when = 0) {
   const a = audio(); if (!a) return;
   const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t);
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+  o.connect(g).connect(a.out || a.destination); o.start(t); o.stop(t + dur + 0.05);
 }
 const tickSound = k => tone(700 + k * 40 + R(0, 120), 0.04, "triangle", 0.12);
 const dingSound = () => { tone(784, 0.6, "sine", 0.2); tone(1175, 0.7, "sine", 0.16, 0.09); tone(1568, 0.9, "sine", 0.12, 0.18); };
 function fanfare() {
+  if (!soundOn) return;
+  if (fanfareEl) {
+    try { fanfareEl.pause(); fanfareEl.currentTime = 0; fanfareEl.volume = 1; } catch (e) {}
+    const pr = fanfareEl.play();
+    if (pr && pr.catch) pr.catch(synthFanfare);
+    return;
+  }
+  synthFanfare();
+}
+function synthFanfare() {
   [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, "square", 0.07, i * 0.11));
   [1047, 1319, 1568].forEach(f => tone(f, 1.2, "triangle", 0.11, 0.5));
   [784, 1047].forEach(f => tone(f / 2, 1.2, "sawtooth", 0.03, 0.5));
@@ -646,6 +700,7 @@ $("newgame").addEventListener("click", () => newGame(S.topic));
 $("next").addEventListener("click", next);
 $("sound").addEventListener("click", () => {
   soundOn = !soundOn; showSound();
+  if (!soundOn && fanfareEl) fanfareEl.pause();
   try { localStorage.setItem("maths-bingo-sound", soundOn ? "on" : "off"); } catch (e) {}
   if (soundOn) tone(1175, 0.25, "sine", 0.15);
 });
