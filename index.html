@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GCSE maths bingo</title>
-<meta name="claude:search" content="A classroom bingo game for GCSE maths resit learners. Choose a narrow topic from the dropdown, such as fractions of amounts, converting fractions, decimals and percentages, or solving equations, and 25 freshly generated answers fill the board. Students pick 10, the teacher calls questions one at a time, and each question asked is kept as a numbered bubble down the side for checking a bingo. Bold red bingo-hall styling with yellow balls.">
+<meta name="claude:search" content="A classroom bingo game for GCSE maths resit learners. Choose a narrow topic from the dropdown, such as fractions of amounts, converting fractions, decimals and percentages, or solving equations, and 25 freshly generated answers fill the board. Students pick 10, the teacher calls questions one at a time, and each question asked is kept as a numbered bubble down the side for checking a bingo. Bold red bingo-hall styling with yellow balls; each question is drawn with a spinning ball animation, ticking sound and chime, which can be muted.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
 <style>
@@ -123,6 +123,7 @@ aside .sub{font-size:14px;opacity:.85;margin:0}
     <select id="topic"></select>
     <button class="btn" id="newgame" type="button">New game</button>
     <button class="btn ghost" id="full" type="button">Full screen</button>
+    <button class="btn ghost" id="sound" type="button" aria-pressed="true">Sound on</button>
   </div>
 </header>
 <div class="confirm" id="confirm" role="alert">
@@ -494,10 +495,27 @@ function render() {
 function newGame(topic) { stopRoll(); S = deal(topic); $("confirm").classList.remove("on"); render(); }
 
 const still = matchMedia("(prefers-reduced-motion: reduce)");
+let ac = null, soundOn = true;
+try { soundOn = localStorage.getItem("maths-bingo-sound") !== "off"; } catch (e) {}
+function audio() {
+  if (!soundOn) return null;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac; } catch (e) { return null; }
+}
+function tone(freq, dur, type, vol, when = 0) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+const tickSound = k => tone(700 + k * 40 + R(0, 120), 0.04, "triangle", 0.12);
+const dingSound = () => { tone(784, 0.6, "sine", 0.2); tone(1175, 0.7, "sine", 0.16, 0.09); tone(1568, 0.9, "sine", 0.12, 0.18); };
+function showSound() { $("sound").textContent = soundOn ? "Sound on" : "Sound off"; $("sound").setAttribute("aria-pressed", soundOn); }
 function stopRoll() { clearTimeout(rolling); rolling = 0; $("num").classList.remove("spin"); $("qtext").classList.remove("rolling"); $("stage").classList.remove("drawing"); }
 function land() {
   stopRoll();
   S.pos++; S.revealed = false; S.bingoSeen = false; render();
+  dingSound();
   if (still.matches) return;
   for (const id of ["num", "qtext"]) { const el = $(id); el.classList.remove("land"); void el.offsetWidth; el.classList.add("land"); }
 }
@@ -520,6 +538,7 @@ function next() {
     el.innerHTML = fmt(S.items[i].q);
     el.classList.remove("flick"); void el.offsetWidth; el.classList.add("flick");
     $("num").textContent = R(1, n);
+    tickSound(k);
     rolling = setTimeout(tick, steps[k++]);
   };
   rolling = setTimeout(tick, 0);
@@ -539,6 +558,12 @@ $("cyes").addEventListener("click", () => newGame($("confirm").dataset.t));
 $("cno").addEventListener("click", () => $("confirm").classList.remove("on"));
 $("newgame").addEventListener("click", () => newGame(S.topic));
 $("next").addEventListener("click", next);
+$("sound").addEventListener("click", () => {
+  soundOn = !soundOn; showSound();
+  try { localStorage.setItem("maths-bingo-sound", soundOn ? "on" : "off"); } catch (e) {}
+  if (soundOn) tone(1175, 0.25, "sine", 0.15);
+});
+showSound();
 $("show").addEventListener("click", () => { if (rolling) return; S.revealed = !S.revealed; render(); });
 $("showcalled").addEventListener("change", e => { S.showCalled = e.target.checked; render(); });
 $("openall").addEventListener("click", () => { S.open = S.order.slice(0, S.pos + 1); render(); });
