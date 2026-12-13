@@ -101,7 +101,18 @@ aside .sub{font-size:14px;opacity:.85;margin:0}
 .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1;font-size:.8em;margin:0 .08em}
 .frac>span:first-child{border-bottom:.08em solid currentColor;padding:0 .12em .06em}
 .frac>span:last-child{padding:.06em .12em 0}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.num.spin{animation:spin .5s linear infinite}
+@keyframes spin{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(90deg) translateY(-4px)}50%{transform:rotate(180deg) translateY(0)}75%{transform:rotate(270deg) translateY(-4px)}100%{transform:rotate(360deg)}}
+.qtext.rolling{opacity:.45}
+.qtext.flick{animation:flick .12s ease-out}
+@keyframes flick{from{transform:translateY(-14px);opacity:.2}to{transform:none}}
+.num.land{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.qtext.land{animation:rise .4s ease-out}
+@keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+@keyframes rise{0%{transform:translateY(10px);opacity:0}100%{transform:none;opacity:1}}
+.stage.drawing{border-color:var(--yel2)}
+.stage.drawing .progress i{background:var(--yel2)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -122,14 +133,14 @@ aside .sub{font-size:14px;opacity:.85;margin:0}
 
 <main>
   <section>
-    <div class="stage" aria-live="polite">
+    <div class="stage" id="stage">
       <div class="meta"><span class="topic" id="topiclabel"></span><span id="qcount"></span></div>
       <div class="progress"><i id="bar"></i></div>
       <div class="qrow">
         <div class="num" id="num">?</div>
         <div class="qtext" id="qtext"></div>
       </div>
-      <div class="reveal" id="reveal"></div>
+      <div class="reveal" id="reveal" aria-live="polite"></div>
       <div class="actions">
         <button class="btn blue" id="next" type="button">Start calling questions</button>
         <button class="btn ghost" id="show" type="button" disabled>Reveal answer</button>
@@ -415,7 +426,7 @@ const fmt = s => esc(s).replace(/(\d+) (\d+)\/(\d+)/g,'<span class="mix">$1<span
   .replace(/(^|[^\d<])([\d?]+)\/([\d?]+)/g,'$1<span class="frac"><span>$2</span><span>$3</span></span>');
 const key = a => String(a).replace(/\s+/g, "").toLowerCase();
 
-let S;
+let S, rolling = 0;
 
 function deal(topic) {
   const gens = TOPICS[topic].gens, seenA = new Set(), seenQ = new Set(), items = [];
@@ -436,8 +447,9 @@ function render() {
   const T = TOPICS[S.topic];
   $("topic").value = S.topic;
   $("topiclabel").textContent = T.area && !T.single ? T.area : T.area ? `${T.area} · ${T.label}` : T.label;
-  $("bar").style.width = (100 * (S.pos + 1) / n) + "%";
   const cur = S.pos >= 0 ? S.items[S.order[S.pos]] : null;
+  if (!rolling) {
+  $("bar").style.width = (100 * (S.pos + 1) / n) + "%";
   if (!cur) {
     $("qcount").textContent = "Ready to play";
     $("num").textContent = "?";
@@ -454,6 +466,7 @@ function render() {
   $("next").disabled = done;
   $("show").disabled = !cur;
   $("show").textContent = S.revealed ? "Hide answer" : "Reveal answer";
+  }
 
   const hasPicks = S.picks.length > 0;
   $("pickcount").textContent = hasPicks || S.pos < 0 ? `${S.picks.length} of 10 chosen` : "";
@@ -478,11 +491,38 @@ function render() {
   $("bingo").classList.toggle("on", bingo && !S.bingoSeen);
 }
 
-function newGame(topic) { S = deal(topic); $("confirm").classList.remove("on"); render(); }
+function newGame(topic) { stopRoll(); S = deal(topic); $("confirm").classList.remove("on"); render(); }
 
-function next() {
-  if (S.pos >= S.items.length - 1) return;
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+function stopRoll() { clearTimeout(rolling); rolling = 0; $("num").classList.remove("spin"); $("qtext").classList.remove("rolling"); $("stage").classList.remove("drawing"); }
+function land() {
+  stopRoll();
   S.pos++; S.revealed = false; S.bingoSeen = false; render();
+  if (still.matches) return;
+  for (const id of ["num", "qtext"]) { const el = $(id); el.classList.remove("land"); void el.offsetWidth; el.classList.add("land"); }
+}
+function next() {
+  if (rolling || S.pos >= S.items.length - 1) return;
+  if (still.matches) return land();
+  const n = S.items.length, steps = [];
+  for (let d = 40; d < 240; d *= 1.2) steps.push(d);
+  $("next").disabled = $("show").disabled = true;
+  $("reveal").textContent = "";
+  $("qcount").textContent = "Drawing a question…";
+  $("stage").classList.add("drawing");
+  $("num").classList.add("spin");
+  $("qtext").classList.add("rolling");
+  let k = 0, last = -1;
+  const tick = () => {
+    if (k >= steps.length) return land();
+    let i; do i = R(0, n - 1); while (i === last && n > 1); last = i;
+    const el = $("qtext");
+    el.innerHTML = fmt(S.items[i].q);
+    el.classList.remove("flick"); void el.offsetWidth; el.classList.add("flick");
+    $("num").textContent = R(1, n);
+    rolling = setTimeout(tick, steps[k++]);
+  };
+  rolling = setTimeout(tick, 0);
 }
 
 $("topic").innerHTML = `<option value="${MIXED}">${TOPICS[MIXED].label}</option>` + Object.entries(AREAS).map(([a, subs]) =>
@@ -499,7 +539,7 @@ $("cyes").addEventListener("click", () => newGame($("confirm").dataset.t));
 $("cno").addEventListener("click", () => $("confirm").classList.remove("on"));
 $("newgame").addEventListener("click", () => newGame(S.topic));
 $("next").addEventListener("click", next);
-$("show").addEventListener("click", () => { S.revealed = !S.revealed; render(); });
+$("show").addEventListener("click", () => { if (rolling) return; S.revealed = !S.revealed; render(); });
 $("showcalled").addEventListener("change", e => { S.showCalled = e.target.checked; render(); });
 $("openall").addEventListener("click", () => { S.open = S.order.slice(0, S.pos + 1); render(); });
 $("closeall").addEventListener("click", () => { S.open = []; render(); });
@@ -527,7 +567,7 @@ $("bubbles").addEventListener("click", e => {
 document.addEventListener("keydown", e => {
   if (e.target.closest("select,input") || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === "n" || e.key === "N" || e.key === "ArrowRight") { e.preventDefault(); next(); }
-  else if ((e.key === "a" || e.key === "A") && S.pos >= 0) { S.revealed = !S.revealed; render(); }
+  else if ((e.key === "a" || e.key === "A") && S.pos >= 0 && !rolling) { S.revealed = !S.revealed; render(); }
 });
 
 function start(saved) {
