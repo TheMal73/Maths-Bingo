@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GCSE maths bingo</title>
-<meta name="claude:search" content="A classroom bingo game for GCSE maths resit learners. Pick a topic from the dropdown, students choose 10 of the 25 answers shown on the board, then the teacher calls questions one at a time. Every question asked is kept as a numbered bubble down the side so answers can be checked when someone shouts bingo. Bold red bingo-hall styling with yellow balls.">
+<meta name="claude:search" content="A classroom bingo game for GCSE maths resit learners. Choose a narrow topic from the dropdown, such as fractions of amounts, converting fractions, decimals and percentages, or solving equations, and 25 freshly generated answers fill the board. Students pick 10, the teacher calls questions one at a time, and each question asked is kept as a numbered bubble down the side for checking a bingo. Bold red bingo-hall styling with yellow balls.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
 <style>
@@ -91,11 +91,13 @@ aside .sub{font-size:14px;opacity:.85;margin:0}
 .bub{background:#fff;color:#2a0d12;border-radius:18px 18px 18px 6px;padding:10px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:start;cursor:pointer;border:0;text-align:left;width:100%;font:inherit}
 .bub .n{grid-row:span 2;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 16px Fredoka,sans-serif;background:var(--yel)}
 .bub .q{font-weight:700;font-size:15px;line-height:1.3}
+.bub .tag{display:block;font-size:12px;font-weight:800;color:#a10c25;margin-bottom:2px}
 .bub .a{font-size:14px;color:#7a5a5f}
 .bub.open .a{color:#0b8a4a;font-weight:800;font-size:16px}
 .bub.latest{outline:3px solid var(--yel)}
 .empty{opacity:.85;font-size:15px;border:2px dashed rgba(255,255,255,.5);border-radius:16px;padding:14px}
 
+.mix{white-space:nowrap}
 .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1;font-size:.8em;margin:0 .08em}
 .frac>span:first-child{border-bottom:.08em solid currentColor;padding:0 .12em .06em}
 .frac>span:last-child{padding:.06em .12em 0}
@@ -158,83 +160,272 @@ aside .sub{font-size:14px;opacity:.85;margin:0}
 
 <script>
 {
-const BANK = {
-"Number and BIDMAS": [
-["7 + 3 × 4","19"],["(7 + 3) × 4","40"],["−6 + 15","9"],["−4 × −7","28"],["3 − 11","−8"],
-["144 ÷ 12","12"],["23 × 6","138"],["HCF of 18 and 24","6"],["LCM of 6 and 8","24"],["The 5th prime number","11"],
-["20 − 4 × 3 + 2","10"],["0.3 × 0.2","0.06"],["3.6 × 100","360"],["72 ÷ 0.1","720"],["−20 ÷ 4","−5"],
-["1000 − 365","635"],["56 ÷ (3 + 4)","8"],["The next prime number after 23","29"],["−3 − 9","−12"],["15 × 4 ÷ 3","20"],
-["Sum of all the factors of 10","18"],["2.5 + 3.75","6.25"],["9.1 − 4.6","4.5"],["125 × 8","1000"],["3 × (−5) + 2","−13"],
-["It is −4 °C. The temperature rises by 9 °C. New temperature?","5 °C"],["HCF of 30 and 45","15"]],
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const nz = (a, b) => { let x; do x = R(a, b); while (!x); return x; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+const N = n => String(n).replace(/-/g, "−");
+const fx = x => N(parseFloat(x.toFixed(6)));
+const P = n => n < 0 ? `(${N(n)})` : N(n);
+const sup = n => String(n).replace(/[-0-9]/g, c => "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"["-0123456789".indexOf(c)]);
+const ord = n => { const t = ["th", "st", "nd", "rd"], v = n % 100; return n + (t[(v - 20) % 10] || t[v] || t[0]); };
+const F = (n, d) => { const g = gcd(n, d); n /= g; d /= g; if (d === 1) return N(n);
+  return n > d ? `${Math.floor(n / d)} ${n % d}/${d}` : `${n}/${d}`; };
+const Fi = (n, d) => { const g = gcd(n, d); return d / g === 1 ? N(n / g) : `${n / g}/${d / g}`; };
+const pf = d => { let n; do n = R(1, d - 1); while (gcd(n, d) !== 1); return n; };
+const mon = x => Number.isInteger(+x.toFixed(6)) ? `£${fx(x)}` : `£${x.toFixed(2)}`;
+const pence = p => p < 100 ? `${p}p` : mon(p / 100);
+const ex = ts => { let s = ""; ts.filter(([c]) => c !== 0).forEach(([c, v], i) => {
+  const a = Math.abs(c), t = (a === 1 && v ? "" : a) + v;
+  s += i === 0 ? (c < 0 ? "−" : "") + t : (c < 0 ? " − " : " + ") + t; }); return s || "0"; };
+const br = (v, b) => `(${ex([[1, v], [b, ""]])})`;
+const list = a => a.map(N).join(", ");
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const coprime = (lo, hi) => { let x, y; do { x = R(lo, hi); y = R(lo, hi); } while (x === y || gcd(x, y) !== 1); return [x, y]; };
+const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47];
+const NICE = []; for (const d of [2, 4, 5, 8, 10, 20, 25, 50]) for (let n = 1; n < d; n++) if (gcd(n, d) === 1) NICE.push([n, d]);
+const V = () => pick(["x", "y", "a", "m", "p", "t"]);
 
-"Fractions, decimals and percentages": [
-["10% of 70","7"],["25% of 80","20"],["15% of 60","9"],["1/4 as a decimal","0.25"],["3/5 as a percentage","60%"],
-["0.7 as a percentage","70%"],["1/2 + 1/4","3/4"],["2/3 of 27","18"],["3/8 of 40","15"],["Simplify 8/12","2/3"],
-["1/3 × 3/5","1/5"],["3/4 − 1/3","5/12"],["Increase 50 by 10%","55"],["Decrease 200 by 30%","140"],["45% as a decimal","0.45"],
-["7/10 − 2/5","3/10"],["2/5 ÷ 1/2","4/5"],["1 1/2 as an improper fraction","3/2"],["17/4 as a mixed number","4 1/4"],["A £60 coat is reduced by 20%. Sale price?","£48"],
-["5% of £240","£12"],["12 out of 48 as a percentage","25%"],["0.125 as a fraction","1/8"],["1/5 + 3/10","1/2"],["27 out of 30 as a percentage","90%"],
-["1% of 650","6.5"],["3/4 of 100","75"]],
-
-"Ratio and proportion": [
-["Simplify 12 : 18","2 : 3"],["Simplify 20 : 5","4 : 1"],["Share £40 in the ratio 3 : 1. The larger share?","£30"],["Share £60 in the ratio 1 : 2. The smaller share?","£20"],["Share 35 sweets in the ratio 2 : 5. The larger share?","25"],
-["3 pens cost £1.80. Cost of 1 pen?","60p"],["4 apples cost £1.20. Cost of 10 apples?","£3"],["A recipe for 4 people uses 200 g of flour. Flour for 6 people?","300 g"],["Map scale 1 : 50 000. 2 cm on the map is how far in real life?","1 km"],["5 miles ≈ 8 km. Convert 25 miles to km","40 km"],
-["A car travels 120 miles in 2 hours. Average speed?","60 mph"],["How long to travel 150 km at 50 km/h?","3 hours"],["Distance travelled in 3 hours at 40 mph?","120 miles"],["£1 = €1.15. Change £100 into euros","€115"],["Boys : girls = 2 : 3. There are 30 students. How many girls?","18"],
-["Red : blue = 1 : 4. What fraction is red?","1/5"],["Mass 200 g, volume 50 cm³. Density?","4 g/cm³"],["6 workers take 4 days to build a wall. How long for 8 workers?","3 days"],["Simplify 1.5 : 2.5","3 : 5"],["6 eggs cost £1.50. Cost of one egg?","25p"],
-["Share £90 in the ratio 4 : 5. The smaller share?","£40"],["Red : blue = 3 : 4. There are 12 red. How many blue?","16"],["Convert 2.5 m to cm","250 cm"],["Convert 3500 g to kg","3.5 kg"],["45 minutes as a fraction of an hour","3/4"],
-["Distance travelled in 1½ hours at 60 mph?","90 miles"]],
-
-"Algebra": [
-["Simplify 3a + 5a − 2a","6a"],["Simplify 4x × 3y","12xy"],["Solve x + 7 = 15","x = 8"],["Solve 3x = 33","x = 11"],["Solve 2x − 5 = 13","x = 9"],
-["Solve x ÷ 4 = 5","x = 20"],["Solve 5x + 3 = 2x + 18","x = 5"],["Expand 3(x + 4)","3x + 12"],["Expand 2(5x − 1)","10x − 2"],["Factorise 6x + 9","3(2x + 3)"],
-["Factorise x² + 5x","x(x + 5)"],["If a = 3, work out 4a + 2","14"],["If x = −2, work out x²","4"],["If p = 5 and q = 2, work out 3p − q","13"],["Simplify y × y × y","y³"],
-["Expand (x + 2)(x + 3)","x² + 5x + 6"],["Factorise x² + 7x + 12","(x + 3)(x + 4)"],["Solve 4(x − 1) = 20","x = 6"],["Simplify 5m − 3n + 2m + n","7m − 2n"],["Make x the subject of y = x + 9","x = y − 9"],
-["Solve x² = 49","x = ±7"],["Simplify x⁵ ÷ x²","x³"],["If x = 4, work out 2x²","32"],["Solve x + 3 > 10","x > 7"],["Simplify 12ab ÷ 3a","4b"],
-["Expand x(x − 6)","x² − 6x"],["Think of a number n, double it, then add 5","2n + 5"]],
-
-"Geometry and measures": [
-["Area of a rectangle 8 cm by 5 cm","40 cm²"],["Perimeter of a rectangle 8 cm by 5 cm","26 cm"],["Area of a triangle, base 10 cm, height 6 cm","30 cm²"],["Two angles in a triangle are 50° and 60°. The third angle?","70°"],["Angles on a straight line: one is 125°. The other?","55°"],
-["Angles round a point: 100°, 120° and 90°. The fourth angle?","50°"],["Sum of the interior angles of a quadrilateral","360°"],["Each exterior angle of a regular hexagon","60°"],["Each interior angle of a regular hexagon","120°"],["Volume of a cuboid 2 cm by 3 cm by 4 cm","24 cm³"],
-["Area of a circle with radius 10 cm, in terms of π","100π cm²"],["Circumference of a circle with diameter 7 cm, in terms of π","7π cm"],["Right-angled triangle, shorter sides 3 cm and 4 cm. Hypotenuse?","5 cm"],["Right-angled triangle, shorter sides 6 cm and 8 cm. Hypotenuse?","10 cm"],["Area of a parallelogram, base 9 cm, height 4 cm","36 cm²"],
-["Area of a trapezium: parallel sides 4 cm and 6 cm, height 5 cm","25 cm²"],["Number of faces on a cube","6"],["Number of edges on a cube","12"],["Area of a square with side 7 cm","49 cm²"],["Perimeter of an equilateral triangle with side 9 cm","27 cm"],
-["Isosceles triangle with a top angle of 30°. Each base angle?","75°"],["Convert 1.2 km to metres","1200 m"],["Volume of a cube with side 3 cm","27 cm³"],["Sum of the interior angles of a pentagon","540°"],["Order of rotational symmetry of a square","4"],
-["Lines of symmetry of an equilateral triangle","3"],["2.5 hours in minutes","150 minutes"]],
-
-"Probability and statistics": [
-["Mean of 2, 4, 6, 8","5"],["Median of 3, 7, 9, 12, 15","9"],["Mode of 4, 7, 7, 2, 9, 7, 4","7"],["Range of 12, 5, 19, 8","14"],["Median of 2, 5, 8, 10","6.5"],
-["Mean of 10, 20, 30","20"],["Probability of heads on a fair coin","1/2"],["Probability of rolling a 6 on a fair dice","1/6"],["Probability of rolling more than 4 on a fair dice","1/3"],["P(rain) = 0.3. P(not rain)?","0.7"],
-["A bag has 3 red and 7 blue counters. P(red)?","3/10"],["A bag has 4 red and 1 blue counter. P(blue)?","1/5"],["Pie chart of 90 people: angle for each person","4°"],["A quarter of a pie chart: what angle?","90°"],["Roll a fair dice 60 times. Expected number of 6s?","10"],
-["A fair spinner has 4 equal sections. P(landing on one section)?","1/4"],["Flip two coins. How many possible outcomes?","4"],["5 numbers have a total of 40. Their mean?","8"],["Probability of an event that is certain","1"],["Probability of an event that is impossible","0"],
-["Mode of: red, blue, red, green","red"],["12 heads in 40 throws. Relative frequency of heads?","0.3"],["Range of −3, 4, 1, 8","11"],["Mean of 1, 1, 4","2"],["Only outcomes A, B, C. P(A) = 0.45, P(B) = 0.35. P(C)?","0.2"],
-["Median of 1, 3, 3, 6, 7, 8, 9","6"],["Roll two dice. How many possible outcomes?","36"]],
-
-"Powers, roots and rounding": [
-["5²","25"],["3³","27"],["√81","9"],["∛64","4"],["2⁵","32"],
-["10⁴","10 000"],["7² − 4²","33"],["√144 + √25","17"],["4⁰","1"],["2⁻¹","1/2"],
-["Round 3.476 to 1 decimal place","3.5"],["Round 6482 to the nearest hundred","6500"],["Round 0.04718 to 2 significant figures","0.047"],["Round 15.96 to 1 decimal place","16.0"],["Estimate 31 × 49","1500"],
-["Estimate 398 ÷ 21","20"],["Write 3 × 10³ as an ordinary number","3000"],["Write 45 000 in standard form","4.5 × 10⁴"],["Write 0.006 in standard form","6 × 10⁻³"],["Simplify 3⁴ × 3²","3⁶"],
-["Simplify 5⁸ ÷ 5³","5⁵"],["Write (2³)² as a power of 2","2⁶"],["1² + 2² + 3²","14"],["The square number between 60 and 70","64"],["The cube number between 100 and 130","125"],
-["Truncate 7.89 to 1 decimal place","7.8"],["Round 12.5 to the nearest whole number","13"]]
+const AREAS = {
+"Number": {
+  "Order of operations (BIDMAS)": () => { const a = R(2, 12), b = R(2, 9), c = R(2, 9); switch (R(0, 5)) {
+    case 0: return [`${a} + ${b} × ${c}`, a + b * c];
+    case 1: return [`(${a} + ${b}) × ${c}`, (a + b) * c];
+    case 2: return [`${a * b} ÷ ${b} + ${c}`, a + c];
+    case 3: { const x = b * c + R(1, 20); return [`${x} − ${b} × ${c}`, x - b * c]; }
+    case 4: return [`${b}² + ${a}`, b * b + a];
+    default: return [`${a} × (${b + c} − ${c})`, a * b]; } },
+  "Negative numbers": () => { switch (R(0, 5)) {
+    case 0: { const x = R(-15, -1), y = R(2, 20); return [`${N(x)} + ${y}`, x + y]; }
+    case 1: { const x = R(-10, 10), y = R(5, 20); return [`${N(x)} − ${y}`, x - y]; }
+    case 2: { const x = R(-12, -2), y = nz(-9, 9); return [`${N(x)} × ${P(y)}`, x * y]; }
+    case 3: { const y = R(2, 9) * pick([1, -1]), q = nz(-9, 9); return [`${N(y * q)} ÷ ${P(y)}`, q]; }
+    case 4: { const x = R(-10, 10), y = R(-12, -1); return [`${N(x)} − ${P(y)}`, x - y]; }
+    default: { const t = R(-10, -1), r = R(3, 15); return [`It is ${N(t)} °C. The temperature rises by ${r} °C. New temperature?`, `${N(t + r)} °C`]; } } },
+  "Multiplying and dividing": () => { switch (R(0, 3)) {
+    case 0: { const a = R(12, 99), b = R(3, 9); return [`${a} × ${b}`, a * b]; }
+    case 1: { const a = R(11, 35), b = R(11, 25); return [`${a} × ${b}`, a * b]; }
+    case 2: { const b = R(3, 9), q = R(12, 99); return [`${b * q} ÷ ${b}`, q]; }
+    default: { const b = R(11, 15), q = R(6, 30); return [`${b * q} ÷ ${b}`, q]; } } },
+  "Factors, multiples and primes": () => { switch (R(0, 4)) {
+    case 0: { const g = R(2, 12), [x, y] = coprime(2, 7); return [`HCF of ${g * x} and ${g * y}`, g]; }
+    case 1: { const [a, b] = [R(2, 12), R(2, 15)]; if (a === b) return null; return [`LCM of ${a} and ${b}`, a * b / gcd(a, b)]; }
+    case 2: { const k = R(1, 15); return [`The ${ord(k)} prime number`, PRIMES[k - 1]]; }
+    case 3: { const k = R(1, 14); return [`The next prime number after ${PRIMES[k - 1] + 1}`, PRIMES[k]]; }
+    default: { const a = R(3, 12), k = R(4, 12); return [`The ${ord(k)} multiple of ${a}`, a * k]; } } },
+  "Decimals": () => { switch (R(0, 5)) {
+    case 0: { const a = R(11, 99) / 10, b = R(11, 99) / 10; return [`${fx(a)} + ${fx(b)}`, fx(a + b)]; }
+    case 1: { const a = R(50, 99) / 10, b = R(11, 49) / 10; return [`${fx(a)} − ${fx(b)}`, fx(a - b)]; }
+    case 2: { const a = R(2, 9), b = R(2, 9); return [`0.${a} × ${b}`, fx(a * b / 10)]; }
+    case 3: { const x = R(11, 999) / 100, m = pick([10, 100, 1000]); return [`${fx(x)} × ${m}`, fx(x * m)]; }
+    case 4: { const x = R(2, 999), m = pick([10, 100]); return [`${x} ÷ ${m}`, fx(x / m)]; }
+    default: { const a = R(2, 9), b = R(2, 9); return [`0.${a} × 0.${b}`, fx(a * b / 100)]; } } }
+},
+"Fractions, decimals and percentages": {
+  "Fractions of amounts": () => { const d = R(2, 10), n = pf(d), k = R(2, 12); switch (R(0, 2)) {
+    case 0: return [`Find ${n}/${d} of ${d * k}`, n * k];
+    case 1: return [`Find ${n}/${d} of £${d * k}`, `£${n * k}`];
+    default: return [`${n}/${d} of a number is ${n * k}. What is the number?`, d * k]; } },
+  "Converting fractions, decimals and percentages": () => { const [n, d] = pick(NICE), dec = fx(n / d), pc = fx(100 * n / d); switch (R(0, 5)) {
+    case 0: return [`Write ${n}/${d} as a decimal`, dec];
+    case 1: return [`Write ${n}/${d} as a percentage`, pc + "%"];
+    case 2: return [`Write ${dec} as a fraction in its simplest form`, `${n}/${d}`];
+    case 3: return [`Write ${pc}% as a fraction in its simplest form`, `${n}/${d}`];
+    case 4: return [`Write ${dec} as a percentage`, pc + "%"];
+    default: return [`Write ${pc}% as a decimal`, dec]; } },
+  "Adding and subtracting fractions": () => { const a = pick([2, 3, 4, 5, 6, 8, 10]), b = pick([2, 3, 4, 5, 6, 8, 10]); if (a * b / gcd(a, b) > 24) return null; const n = pf(a), m = pf(b); switch (R(0, 2)) {
+    case 0: return [`${n}/${a} + ${m}/${b}`, F(n * b + m * a, a * b)];
+    case 1: return n * b <= m * a ? null : [`${n}/${a} − ${m}/${b}`, F(n * b - m * a, a * b)];
+    default: { const w = R(1, 3), v = R(1, 3); return [`${w} ${n}/${a} + ${v} ${m}/${b}`, F((w * a + n) * b + (v * b + m) * a, a * b)]; } } },
+  "Multiplying and dividing fractions": () => { const a = R(2, 9), b = R(2, 9), n = pf(a), m = pf(b), k = R(2, 6); switch (R(0, 3)) {
+    case 0: return [`${n}/${a} × ${m}/${b}`, F(n * m, a * b)];
+    case 1: return [`${n}/${a} ÷ ${m}/${b}`, F(n * b, a * m)];
+    case 2: return [`${k} × ${n}/${a}`, F(k * n, a)];
+    default: return [`${n}/${a} ÷ ${k}`, F(n, a * k)]; } },
+  "Simplifying and equivalent fractions": () => { const d = R(3, 12), n = pf(d), k = R(2, 9); switch (R(0, 2)) {
+    case 0: return [`Simplify ${n * k}/${d * k}`, `${n}/${d}`];
+    case 1: return [`${n}/${d} = ?/${d * k}`, n * k];
+    default: return [`${n}/${d} = ${n * k}/? `, d * k]; } },
+  "Mixed numbers and improper fractions": () => { const w = R(1, 6), d = R(2, 9), n = pf(d); return R(0, 1)
+    ? [`Write ${w} ${n}/${d} as an improper fraction`, `${w * d + n}/${d}`]
+    : [`Write ${w * d + n}/${d} as a mixed number`, `${w} ${n}/${d}`]; },
+  "Percentages of amounts": () => { const p = pick([1, 5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 35, 45]), a = R(2, 30) * 20;
+    return R(0, 1) ? [`${p}% of ${a}`, fx(p * a / 100)] : [`${p}% of £${a}`, mon(p * a / 100)]; },
+  "Percentage increase and decrease": () => { const p = pick([5, 10, 15, 20, 25, 30, 40, 50, 75]), a = R(2, 20) * 20; switch (R(0, 3)) {
+    case 0: return [`Increase £${a} by ${p}%`, mon(a * (100 + p) / 100)];
+    case 1: return [`Decrease £${a} by ${p}%`, mon(a * (100 - p) / 100)];
+    case 2: return [`A £${a} coat is reduced by ${p}% in a sale. Sale price?`, mon(a * (100 - p) / 100)];
+    default: { const q = pick([3, 4, 6, 8, 12, 15, 35, 45, 60]); return R(0, 1) ? [`The multiplier for an increase of ${q}%`, fx(1 + q / 100)] : [`The multiplier for a decrease of ${q}%`, fx(1 - q / 100)]; } } },
+  "One amount as a percentage of another": () => { const b = pick([10, 20, 25, 40, 50, 80, 200]), a = R(1, b - 1), p = 100 * a / b;
+    if (!Number.isInteger(p)) return null;
+    return R(0, 1) ? [`Write ${a} out of ${b} as a percentage`, p + "%"] : [`A student scores ${a} out of ${b} in a test. What percentage is that?`, p + "%"]; }
+},
+"Ratio and proportion": {
+  "Simplifying ratios": () => { const g = R(2, 12), [x, y] = coprime(1, 9); if (R(0, 4) === 0) { const z = R(1, 9); if (gcd(gcd(x, y), z) !== 1) return null; return [`Simplify ${g * x} : ${g * y} : ${g * z}`, `${x} : ${y} : ${z}`]; }
+    if (R(0, 3) === 0) { const k = pick([5, 10, 20, 25, 50]), u = R(1, 4); return [`Simplify ${k}p : £${u}`, `${k / gcd(k, 100 * u)} : ${100 * u / gcd(k, 100 * u)}`]; }
+    return [`Simplify ${g * x} : ${g * y}`, `${x} : ${y}`]; },
+  "Sharing in a ratio": () => { const [x, y] = coprime(1, 9), k = R(2, 15), t = (x + y) * k; switch (R(0, 3)) {
+    case 0: return [`Share £${t} in the ratio ${x} : ${y}. What is the larger share?`, `£${Math.max(x, y) * k}`];
+    case 1: return [`Share £${t} in the ratio ${x} : ${y}. What is the smaller share?`, `£${Math.min(x, y) * k}`];
+    case 2: return [`Boys : girls = ${x} : ${y}. There are ${x * k} boys. How many girls?`, y * k];
+    default: return [`Red : blue = ${x} : ${y}. There are ${t} counters. How many are blue?`, y * k]; } },
+  "Direct and inverse proportion": () => { switch (R(0, 3)) {
+    case 0: { const c = R(3, 19) * 5, n = R(2, 6), m = R(n + 1, 12), it = pick(["pens", "pencils", "apples", "rulers", "stamps"]);
+      return [`${n} ${it} cost ${pence(n * c)}. How much do ${m} ${it} cost?`, pence(m * c)]; }
+    case 1: { const u = pick([25, 50, 75, 100, 150]), p = pick([2, 4, 5]), q = R(3, 12); if (p === q) return null;
+      return [`A recipe for ${p} people uses ${p * u} g of flour. How much flour for ${q} people?`, `${q * u} g`]; }
+    case 2: { const r = pick([1.1, 1.15, 1.2, 1.25]), a = R(1, 10) * 20; return [`£1 = €${r.toFixed(2)}. Change £${a} into euros`, `€${fx(a * r)}`]; }
+    default: { const w = pick([2, 3, 4, 6]), d = pick([4, 6, 12]), v = pick([1, 2, 3, 4, 6, 8, 12, 24]); if (v === w || (w * d) % v) return null;
+      return [`${w} workers take ${d} days to build a wall. How long would ${v} workers take?`, `${w * d / v} days`]; } } },
+  "Speed, distance and time": () => { const s = R(3, 14) * 5, t = R(2, 5); switch (R(0, 3)) {
+    case 0: return [`Travel at ${s} mph for ${t} hours. Distance?`, `${s * t} miles`];
+    case 1: return [`${s * t} miles in ${t} hours. Average speed?`, `${s} mph`];
+    case 2: return [`How long to travel ${s * t} km at ${s} km/h?`, `${t} hours`];
+    default: return [`${s} km in 30 minutes. Average speed?`, `${2 * s} km/h`]; } },
+  "Converting units": () => { switch (R(0, 6)) {
+    case 0: { const x = R(11, 99) / 10; return [`Convert ${fx(x)} m to cm`, `${fx(x * 100)} cm`]; }
+    case 1: { const x = R(120, 950); return [`Convert ${x} cm to m`, `${fx(x / 100)} m`]; }
+    case 2: { const x = R(11, 99) / 10; return [`Convert ${fx(x)} km to m`, `${fx(x * 1000)} m`]; }
+    case 3: { const x = R(12, 95) * 100; return [`Convert ${x} g to kg`, `${fx(x / 1000)} kg`]; }
+    case 4: { const x = R(11, 49) / 10; return [`Convert ${fx(x)} kg to g`, `${fx(x * 1000)} g`]; }
+    case 5: { const x = R(5, 45) * 100; return [`Convert ${x} ml to litres`, `${fx(x / 1000)} litres`]; }
+    default: { const x = R(3, 11) / 2; return [`Convert ${fx(x)} hours to minutes`, `${x * 60} minutes`]; } } }
+},
+"Algebra": {
+  "Simplifying expressions": () => { const v = V(), a = R(2, 9), b = R(2, 9), c = R(1, 9), d = R(1, 9); switch (R(0, 4)) {
+    case 0: return a + b <= c ? null : [`Simplify ${ex([[a, v], [b, v], [-c, v]])}`, ex([[a + b - c, v]])];
+    case 1: return [`Simplify ${ex([[a, "x"], [b, "y"], [c, "x"], [-d, "y"]])}`, ex([[a + c, "x"], [b - d, "y"]])];
+    case 2: return [`Simplify ${a}x × ${b}y`, `${a * b}xy`];
+    case 3: return [`Simplify ${a * b}xy ÷ ${a}x`, ex([[b, "y"]])];
+    default: return [`Simplify ${a}${v} × ${b}${v}`, `${a * b}${v}²`]; } },
+  "Substitution": () => { const x = nz(-5, 6), y = R(1, 6), a = R(2, 9), b = R(1, 9); switch (R(0, 4)) {
+    case 0: return [`If x = ${N(x)}, work out ${a}x + ${b}`, a * x + b];
+    case 1: return [`If x = ${N(x)}, work out x² + ${b}`, x * x + b];
+    case 2: return [`If x = ${N(x)} and y = ${y}, work out ${a}x − ${b}y`, a * x - b * y];
+    case 3: return [`If x = ${N(x)}, work out ${a}(x + ${b})`, a * (x + b)];
+    default: return [`If a = ${a} and b = ${y}, work out ab − ${b}`, a * y - b]; } },
+  "Solving linear equations": () => { const x = nz(-6, 12), a = R(2, 9), b = R(1, 15); let q; switch (R(0, 4)) {
+    case 0: q = `${a}x + ${b} = ${N(a * x + b)}`; break;
+    case 1: q = `${a}x − ${b} = ${N(a * x - b)}`; break;
+    case 2: { const k = nz(-5, 9); return [`Solve x ÷ ${a} + ${b} = ${N(k + b)}`, `x = ${N(a * k)}`]; }
+    case 3: q = `${a}(x + ${b}) = ${N(a * (x + b))}`; break;
+    default: { const c = R(1, a - 1); q = `${a}x + ${b} = ${ex([[c, "x"], [a * x + b - c * x, ""]])}`; } }
+    return [`Solve ${q}`, `x = ${N(x)}`]; },
+  "Expanding brackets": () => { const a = R(2, 9), b = nz(-9, 9), c = nz(-7, 9); switch (R(0, 2)) {
+    case 0: return [`Expand ${a}${br("x", b)}`, ex([[a, "x"], [a * b, ""]])];
+    case 1: return [`Expand x${br("x", b)}`, ex([[1, "x²"], [b, "x"]])];
+    default: return [`Expand ${br("x", b)}${br("x", c)}`, ex([[1, "x²"], [b + c, "x"], [b * c, ""]])]; } },
+  "Factorising": () => { switch (R(0, 2)) {
+    case 0: { const g = R(2, 9), p = R(1, 9), q = nz(-9, 9); if (gcd(p, q) !== 1) return null; return [`Factorise fully ${ex([[g * p, "x"], [g * q, ""]])}`, `${g}(${ex([[p, "x"], [q, ""]])})`]; }
+    case 1: { const b = nz(-9, 9); return [`Factorise ${ex([[1, "x²"], [b, "x"]])}`, `x${br("x", b)}`]; }
+    default: { const [m, n] = [nz(-6, 8), nz(-6, 8)].sort((p, q) => p - q); return [`Factorise ${ex([[1, "x²"], [m + n, "x"], [m * n, ""]])}`, `${br("x", m)}${br("x", n)}`]; } } },
+  "Sequences": () => { const a = R(-5, 20), d = nz(-6, 9), t = [0, 1, 2, 3].map(i => a + i * d); switch (R(0, 2)) {
+    case 0: return [`Next term: ${list(t)}, …`, a + 4 * d];
+    case 1: return [`The nth term of ${list(t)}, …`, ex([[d, "n"], [a - d, ""]])];
+    default: { const k = R(5, 20); return [`The nth term is ${ex([[d, "n"], [a, ""]])}. Find the ${ord(k)} term`, d * k + a]; } } }
+},
+"Geometry and measures": {
+  "Area and perimeter": () => { const l = R(3, 15), w = R(2, 12); switch (R(0, 6)) {
+    case 0: return [`Area of a rectangle ${l} cm by ${w} cm`, `${l * w} cm²`];
+    case 1: return [`Perimeter of a rectangle ${l} cm by ${w} cm`, `${2 * (l + w)} cm`];
+    case 2: return (l * w) % 2 ? null : [`Area of a triangle with base ${l} cm and height ${w} cm`, `${l * w / 2} cm²`];
+    case 3: return [`Area of a parallelogram with base ${l} cm and height ${w} cm`, `${l * w} cm²`];
+    case 4: { const b = R(2, 12); return (l + b) % 2 ? null : [`Area of a trapezium: parallel sides ${l} cm and ${b} cm, height ${w} cm`, `${(l + b) * w / 2} cm²`]; }
+    case 5: return [`A square has a perimeter of ${4 * l} cm. Length of one side?`, `${l} cm`];
+    default: return [`A rectangle has area ${l * w} cm² and width ${w} cm. Its length?`, `${l} cm`]; } },
+  "Angle facts": () => { switch (R(0, 5)) {
+    case 0: { const x = R(20, 160); return [`Angles on a straight line. One is ${x}°. Find the other`, `${180 - x}°`]; }
+    case 1: { const a = R(60, 130), b = R(60, 130), c = R(40, 340 - a - b); return [`Angles round a point are ${a}°, ${b}° and ${c}°. Find the fourth angle`, `${360 - a - b - c}°`]; }
+    case 2: { const a = R(20, 90), b = R(20, 160 - a); return [`Two angles in a triangle are ${a}° and ${b}°. Find the third`, `${180 - a - b}°`]; }
+    case 3: { const t = R(5, 80) * 2; return [`An isosceles triangle has a top angle of ${t}°. Find each base angle`, `${(180 - t) / 2}°`]; }
+    case 4: { const a = R(60, 120), b = R(60, 120), c = R(60, 120); return [`Three angles in a quadrilateral are ${a}°, ${b}° and ${c}°. Find the fourth`, `${360 - a - b - c}°`]; }
+    default: { const x = R(15, 75); return [`A right-angled triangle has an angle of ${x}°. Find the other acute angle`, `${90 - x}°`]; } } },
+  "Angles in polygons": () => { const names = { 3: "triangle", 4: "quadrilateral", 5: "pentagon", 6: "hexagon", 7: "heptagon", 8: "octagon", 9: "nonagon", 10: "decagon", 12: "dodecagon" };
+    const n = +pick(Object.keys(names)), reg = 360 % n === 0; switch (R(0, 3)) {
+    case 0: return [`Sum of the interior angles of a ${names[n]}`, `${(n - 2) * 180}°`];
+    case 1: return reg ? [`Each exterior angle of a regular ${names[n]}`, `${360 / n}°`] : null;
+    case 2: return reg ? [`Each interior angle of a regular ${names[n]}`, `${180 - 360 / n}°`] : null;
+    default: { const e = pick([10, 12, 15, 18, 20, 24, 30, 36, 40, 45, 60, 72]); return [`A regular polygon has exterior angles of ${e}°. How many sides?`, 360 / e]; } } },
+  "Volume": () => { const l = R(2, 10), w = R(2, 8), h = R(2, 6); switch (R(0, 2)) {
+    case 0: return [`Volume of a cuboid ${l} cm by ${w} cm by ${h} cm`, `${l * w * h} cm³`];
+    case 1: return [`Volume of a cube with side ${l} cm`, `${l ** 3} cm³`];
+    default: { const A = R(4, 30); return [`A prism has cross-section area ${A} cm² and length ${l} cm. Volume?`, `${A * l} cm³`]; } } },
+  "Pythagoras' theorem": () => { const [a, b, c] = pick([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [6, 8, 10]]), k = R(1, c <= 10 ? 4 : 2), u = pick(["cm", "m"]);
+    return R(0, 1) ? [`Right-angled triangle with shorter sides ${a * k} ${u} and ${b * k} ${u}. Hypotenuse?`, `${c * k} ${u}`]
+      : [`Right-angled triangle: hypotenuse ${c * k} ${u}, one side ${b * k} ${u}. The other side?`, `${a * k} ${u}`]; },
+  "Circles (in terms of π)": () => { const r = R(2, 12); switch (R(0, 3)) {
+    case 0: return [`Area of a circle with radius ${r} cm, in terms of π`, `${r * r}π cm²`];
+    case 1: return [`Circumference of a circle with radius ${r} cm, in terms of π`, `${2 * r}π cm`];
+    case 2: return [`Circumference of a circle with diameter ${r} cm, in terms of π`, `${r}π cm`];
+    default: return [`A circle has area ${r * r}π cm². Its radius?`, `${r} cm`]; } }
+},
+"Probability and statistics": {
+  "Averages and range": () => { switch (R(0, 4)) {
+    case 0: { const n = R(3, 6), m = R(4, 15), xs = Array.from({ length: n - 1 }, () => R(1, 2 * m)), last = n * m - xs.reduce((s, x) => s + x, 0);
+      return last < 1 || last > 3 * m ? null : [`Mean of ${list(shuffle([...xs, last]))}`, m]; }
+    case 1: { const n = pick([5, 7]), xs = Array.from({ length: n }, () => R(1, 30)); const s = [...xs].sort((p, q) => p - q); return [`Median of ${list(xs)}`, s[(n - 1) / 2]]; }
+    case 2: { const xs = Array.from({ length: 4 }, () => R(1, 30)), s = [...xs].sort((p, q) => p - q); return [`Median of ${list(xs)}`, fx((s[1] + s[2]) / 2)]; }
+    case 3: { const m = R(1, 20); const xs = new Set([m]); while (xs.size < 5) xs.add(R(1, 20)); return [`Mode of ${list(shuffle([...xs, m, m]))}`, m]; }
+    default: { const xs = Array.from({ length: 5 }, () => R(-8, 30)); return [`Range of ${list(xs)}`, Math.max(...xs) - Math.min(...xs)]; } } },
+  "Probability": () => { switch (R(0, 4)) {
+    case 0: { const r = R(1, 9), b = R(1, 9), g = R(0, 6), c = pick([["red", r], ["blue", b], ["green", g]]); if (!c[1]) return null;
+      return [`A bag has ${r} red, ${b} blue${g ? ` and ${g} green` : ""} counters. P(${c[0]})?`, Fi(c[1], r + b + g)]; }
+    case 1: { const k = R(1, 5); return pick([[`P(rolling a number greater than ${k} on a fair dice)`, Fi(6 - k, 6)], [`P(rolling less than ${k + 1} on a fair dice)`, Fi(k, 6)]]); }
+    case 2: { const p = R(1, 19) * 5 / 100; return [`P(rain) = ${fx(p)}. P(not rain)?`, fx(1 - p)]; }
+    case 3: { const n = pick([4, 5, 6, 8, 10]), k = R(2, 12); return [`A fair spinner has ${n} equal sections and one is red. It is spun ${n * k * 5} times. Expected number of reds?`, k * 5]; }
+    default: { const a = R(1, 9) * 5, b = R(1, 9) * 5; if (a + b >= 100) return null; return [`Only outcomes A, B, C. P(A) = ${fx(a / 100)}, P(B) = ${fx(b / 100)}. P(C)?`, fx(1 - (a + b) / 100)]; } } }
+},
+"Powers, roots and rounding": {
+  "Squares, cubes and roots": () => { const n = R(2, 15), c = pick([1, 2, 3, 4, 5, 6, 10]); switch (R(0, 4)) {
+    case 0: return [`${n}²`, n * n];
+    case 1: return [`${c}³`, c ** 3];
+    case 2: return [`√${n * n}`, n];
+    case 3: return [`∛${c ** 3}`, c];
+    default: { const m = R(1, 9); return [`${n}² + ${m}²`, n * n + m * m]; } } },
+  "Index laws": () => { const b = pick(["2", "3", "5", "7", "x", "y", "a"]), m = R(2, 9), n = R(2, 9); switch (R(0, 2)) {
+    case 0: return [`Simplify ${b}${sup(m)} × ${b}${sup(n)}`, b + sup(m + n)];
+    case 1: return m <= n ? null : [`Simplify ${b}${sup(m)} ÷ ${b}${sup(n)}`, b + (m - n === 1 ? "" : sup(m - n))];
+    default: return [`Simplify (${b}${sup(m)})${sup(n)}`, b + sup(m * n)]; } },
+  "Rounding": () => { switch (R(0, 2)) {
+    case 0: { const x = R(1000, 99999) / 1000, d = R(1, 2); return [`Round ${x} to ${d} decimal place${d > 1 ? "s" : ""}`, x.toFixed(d)]; }
+    case 1: { const x = R(100, 99999), p = pick([10, 100, 1000]); return x < p ? null : [`Round ${x} to the nearest ${p}`, Math.round(x / p) * p]; }
+    default: { const x = pick([R(100, 99999), R(10, 9999) / 100000]), k = R(1, 2); return [`Round ${x} to ${k} significant figure${k > 1 ? "s" : ""}`, String(Number(x.toPrecision(k)))]; } } },
+  "Estimation": () => { switch (R(0, 2)) {
+    case 0: { const a0 = R(2, 9) * 10, b0 = R(2, 9) * pick([10, 100]); const a = a0 + nz(-4, 4), b = b0 + nz(-4, 4) * (b0 >= 100 ? 10 : 1);
+      return [`Estimate ${a} × ${b}`, a0 * b0]; }
+    case 1: { const b0 = pick([2, 4, 5, 20, 40, 50]), a0 = R(2, 9) * 100; if (a0 % b0) return null; const a = a0 + nz(-40, 40), b = b0 < 10 ? fx(b0 + nz(-4, 4) / 10) : b0 + nz(-4, 4);
+      return [`Estimate ${a} ÷ ${b}`, a0 / b0]; }
+    default: { const k = R(4, 15), n = k * k + nz(-3, 3); return [`Estimate √${n} to the nearest whole number`, k]; } } },
+  "Standard form": () => { const m = R(11, 99) / 10, e = R(3, 7), s = R(2, 5), big = (m * 10 ** e).toLocaleString("en-GB"); switch (R(0, 2)) {
+    case 0: return [`Write ${big} in standard form`, `${fx(m)} × 10${sup(e)}`];
+    case 1: return [`Write ${fx(m / 10 ** s)} in standard form`, `${fx(m)} × 10${sup(-s)}`];
+    default: return [`Write ${fx(m)} × 10${sup(e)} as an ordinary number`, big]; } }
+}
 };
-const MIXED = "Mixed (all topics)";
-const TOPICS = [MIXED, ...Object.keys(BANK)];
+
+const MIXED = "*";
+const TOPICS = { [MIXED]: { label: "Mixed (all topics)", gens: Object.values(AREAS).flatMap(o => Object.entries(o)) } };
+for (const [area, subs] of Object.entries(AREAS)) {
+  TOPICS[area + "|*"] = { label: `All ${area.toLowerCase()}`, gens: Object.entries(subs), area };
+  for (const [s, g] of Object.entries(subs)) TOPICS[area + "|" + s] = { label: s, gens: [[s, g]], area, single: true };
+}
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt = s => esc(s).replace(/(\d+) (\d+)\/(\d+)/g,'$1<span class="frac"><span>$2</span><span>$3</span></span>')
-  .replace(/(^|[^\d<])(\d+)\/(\d+)/g,'$1<span class="frac"><span>$2</span><span>$3</span></span>');
-const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const key = a => a.replace(/\s+/g, "").toLowerCase();
+const fmt = s => esc(s).replace(/(\d+) (\d+)\/(\d+)/g,'<span class="mix">$1<span class="frac"><span>$2</span><span>$3</span></span></span>')
+  .replace(/(^|[^\d<])([\d?]+)\/([\d?]+)/g,'$1<span class="frac"><span>$2</span><span>$3</span></span>');
+const key = a => String(a).replace(/\s+/g, "").toLowerCase();
 
 let S;
 
 function deal(topic) {
-  const pool = topic === MIXED
-    ? Object.entries(BANK).flatMap(([t, qs]) => qs.map(([q, a]) => ({ q, a, t })))
-    : BANK[topic].map(([q, a]) => ({ q, a, t: topic }));
-  const seen = new Set(), items = [];
-  for (const it of shuffle(pool)) {
-    if (items.length === 25) break;
-    if (seen.has(key(it.a))) continue;
-    seen.add(key(it.a)); items.push(it);
+  const gens = TOPICS[topic].gens, seenA = new Set(), seenQ = new Set(), items = [];
+  for (let tries = 0; items.length < 25 && tries < 5000; tries++) {
+    const [t, g] = pick(gens);
+    let r; try { r = g(); } catch (e) { r = null; }
+    if (!r || r[1] == null) continue;
+    const q = r[0].trim(), a = typeof r[1] === "number" ? fx(r[1]) : String(r[1]);
+    if (seenA.has(key(a)) || seenQ.has(key(q))) continue;
+    seenA.add(key(a)); seenQ.add(key(q)); items.push({ q, a, t });
   }
   return { topic, items, board: shuffle(items.map((_, i) => i)), order: shuffle(items.map((_, i) => i)),
            pos: -1, revealed: false, picks: [], dabs: [], showCalled: false, open: [] };
@@ -242,8 +433,9 @@ function deal(topic) {
 
 function render() {
   const n = S.items.length, called = new Set(S.order.slice(0, S.pos + 1));
+  const T = TOPICS[S.topic];
   $("topic").value = S.topic;
-  $("topiclabel").textContent = S.topic;
+  $("topiclabel").textContent = T.area && !T.single ? T.area : T.area ? `${T.area} · ${T.label}` : T.label;
   $("bar").style.width = (100 * (S.pos + 1) / n) + "%";
   const cur = S.pos >= 0 ? S.items[S.order[S.pos]] : null;
   if (!cur) {
@@ -252,7 +444,7 @@ function render() {
     $("qtext").textContent = "Choose 10 answers from the board below, then press start.";
     $("reveal").textContent = "";
   } else {
-    $("qcount").textContent = `Question ${S.pos + 1} of ${n}` + (S.topic === MIXED ? ` · ${cur.t}` : "");
+    $("qcount").textContent = `Question ${S.pos + 1} of ${n}` + (T.single ? "" : ` · ${cur.t}`);
     $("num").textContent = S.pos + 1;
     $("qtext").innerHTML = fmt(cur.q);
     $("reveal").innerHTML = S.revealed ? "Answer: " + fmt(cur.a) : "";
@@ -278,7 +470,7 @@ function render() {
   $("bubbles").innerHTML = asked.length ? asked.map(({ i, k }) => {
     const it = S.items[i], open = S.open.includes(i);
     return `<li><button type="button" class="bub${open ? " open" : ""}${k === S.pos ? " latest" : ""}" data-i="${i}" aria-expanded="${open}">
-      <span class="n">${k + 1}</span><span class="q">${fmt(it.q)}</span>
+      <span class="n">${k + 1}</span><span class="q">${TOPICS[S.topic].single ? "" : `<span class="tag">${esc(it.t)}</span>`}${fmt(it.q)}</span>
       <span class="a">${open ? "= " + fmt(it.a) : "Tap to show answer"}</span></button></li>`;
   }).join("") : `<li class="empty">No questions yet. Each question appears here as it is called, so you can check answers when someone calls bingo.</li>`;
 
@@ -293,11 +485,12 @@ function next() {
   S.pos++; S.revealed = false; S.bingoSeen = false; render();
 }
 
-$("topic").innerHTML = TOPICS.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join("");
+$("topic").innerHTML = `<option value="${MIXED}">${TOPICS[MIXED].label}</option>` + Object.entries(AREAS).map(([a, subs]) =>
+  `<optgroup label="${esc(a)}"><option value="${esc(a)}|*">All ${esc(a.toLowerCase())}</option>${Object.keys(subs).map(s => `<option value="${esc(a + "|" + s)}">${esc(s)}</option>`).join("")}</optgroup>`).join("");
 $("topic").addEventListener("change", e => {
   const t = e.target.value;
   if (S.pos < 0) return newGame(t);
-  $("confirmtext").textContent = `Start a new game on ${t}? The current game will end.`;
+  $("confirmtext").textContent = `Start a new game on ${TOPICS[t].label}? The current game will end.`;
   $("confirm").dataset.t = t;
   $("confirm").classList.add("on");
   $("topic").value = S.topic;
@@ -338,7 +531,7 @@ document.addEventListener("keydown", e => {
 });
 
 function start(saved) {
-  if (saved && saved.items && saved.topic) { S = saved; render(); }
+  if (saved && saved.items && TOPICS[saved.topic]) { S = saved; render(); }
   else newGame(MIXED);
 }
 window.claude?.hot?.snapshot?.(() => S);

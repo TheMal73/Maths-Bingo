@@ -10,4 +10,14 @@ A single-page classroom bingo game for GCSE maths resit learners. Open `index.ht
 
 Keyboard: `N` / `→` next question, `A` reveal answer.
 
-Topics: Number and BIDMAS · Fractions, decimals and percentages · Ratio and proportion · Algebra · Geometry and measures · Probability and statistics · Powers, roots and rounding · Mixed. Each topic has 26–27 questions with unique answers; each game deals 25 of them at random. Edit the `BANK` object in `index.html` to add your own.
+Topics are grouped by area in the dropdown. Choose one narrow subtopic, *All …* for a whole area, or *Mixed (all topics)*:
+
+- **Number:** order of operations (BIDMAS) · negative numbers · multiplying and dividing · factors, multiples and primes · decimals
+- **Fractions, decimals and percentages:** fractions of amounts · converting fractions, decimals and percentages · adding and subtracting fractions · multiplying and dividing fractions · simplifying and equivalent fractions · mixed numbers and improper fractions · percentages of amounts · percentage increase and decrease · one amount as a percentage of another
+- **Ratio and proportion:** simplifying ratios · sharing in a ratio · direct and inverse proportion · speed, distance and time · converting units
+- **Algebra:** simplifying expressions · substitution · solving linear equations · expanding brackets · factorising · sequences
+- **Geometry and measures:** area and perimeter · angle facts · angles in polygons · volume · Pythagoras' theorem · circles (in terms of π)
+- **Probability and statistics:** averages and range · probability
+- **Powers, roots and rounding:** squares, cubes and roots · index laws · rounding · estimation · standard form
+
+Each subtopic has a question generator, so every game uses fresh numbers. Each game deals 25 questions whose answers are all different. To add a subtopic, add a generator function to the `AREAS` object in `index.html`. It should return `[question, answer]`, or `null` to skip a bad roll.
