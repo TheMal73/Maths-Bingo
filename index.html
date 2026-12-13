@@ -60,7 +60,12 @@ background:radial-gradient(circle at 35% 30%,#fff7cf 0 18%,var(--yel) 45%,var(--
 .reveal{font-size:clamp(20px,2.4vw,28px);font-weight:800;color:var(--ok);min-height:1.5em}
 .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .actions .hint{color:var(--muted);font-size:14px;margin-left:auto}
-.bingo{position:absolute;inset:0;background:var(--red);color:#fff;display:none;place-items:center;text-align:center;font:700 clamp(40px,8vw,90px)/1 Fredoka,sans-serif}
+.bingo{position:absolute;inset:0;background:var(--red);color:#fff;display:none;place-items:center;text-align:center;font:700 clamp(40px,8vw,90px)/1 Fredoka,sans-serif;cursor:pointer;overflow:hidden;z-index:2}
+.bingo>div{position:relative;animation:boing .7s cubic-bezier(.2,1.8,.4,1)}
+@keyframes boing{0%{transform:scale(.3) rotate(-8deg)}100%{transform:none}}
+.bingo i{position:absolute;top:-20px;width:12px;height:18px;border-radius:3px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(520px) rotate(720deg)}}
+.bingo em{display:block;font:700 15px Nunito,sans-serif;opacity:.85;margin-top:10px;font-style:normal}
 .bingo.on{display:grid}
 .bingo small{display:block;font:700 18px Nunito,sans-serif;margin-top:12px}
 
@@ -145,9 +150,10 @@ aside .sub{font-size:14px;opacity:.85;margin:0}
       <div class="actions">
         <button class="btn blue" id="next" type="button">Start calling questions</button>
         <button class="btn ghost" id="show" type="button" disabled>Reveal answer</button>
+        <button class="btn" id="callbingo" type="button" disabled>Bingo!</button>
         <span class="hint">Keys: N or → next · A reveal</span>
       </div>
-      <div class="bingo" id="bingo"><div>BINGO!<small>All 10 of your answers have been called</small></div></div>
+      <div class="bingo" id="bingo" role="alert"><div>BINGO!<small id="bingomsg"></small><em>Tap to carry on</em></div></div>
     </div>
 
     <div class="boardhead">
@@ -489,10 +495,11 @@ function render() {
   }).join("") : `<li class="empty">No questions yet. Each question appears here as it is called, so you can check answers when someone calls bingo.</li>`;
 
   const bingo = S.picks.length === 10 && S.picks.every(i => called.has(i) && S.dabs.includes(i));
-  $("bingo").classList.toggle("on", bingo && !S.bingoSeen);
+  $("callbingo").disabled = S.pos < 0;
+  if (bingo && !S.bingoSeen && !$("bingo").classList.contains("on")) celebrate("All 10 of your answers have been called");
 }
 
-function newGame(topic) { stopRoll(); S = deal(topic); $("confirm").classList.remove("on"); render(); }
+function newGame(topic) { stopRoll(); $("bingo").classList.remove("on"); S = deal(topic); $("confirm").classList.remove("on"); render(); }
 
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 let ac = null, soundOn = true;
@@ -510,11 +517,29 @@ function tone(freq, dur, type, vol, when = 0) {
 }
 const tickSound = k => tone(700 + k * 40 + R(0, 120), 0.04, "triangle", 0.12);
 const dingSound = () => { tone(784, 0.6, "sine", 0.2); tone(1175, 0.7, "sine", 0.16, 0.09); tone(1568, 0.9, "sine", 0.12, 0.18); };
+function fanfare() {
+  [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, "square", 0.07, i * 0.11));
+  [1047, 1319, 1568].forEach(f => tone(f, 1.2, "triangle", 0.11, 0.5));
+  [784, 1047].forEach(f => tone(f / 2, 1.2, "sawtooth", 0.03, 0.5));
+  for (let i = 0; i < 10; i++) tone(1800 + R(0, 1600), 0.12, "sine", 0.05, 0.6 + i * 0.09);
+}
+function celebrate(msg) {
+  const b = $("bingo");
+  $("bingomsg").textContent = msg;
+  b.querySelectorAll("i").forEach(x => x.remove());
+  if (!still.matches) {
+    const cols = ["#ffd23f", "#fff", "#7da0ff", "#4fd18f", "#ff8fa3"];
+    b.insertAdjacentHTML("afterbegin", Array.from({ length: 40 }, () =>
+      `<i style="left:${R(0, 100)}%;background:${pick(cols)};animation-duration:${(1.4 + Math.random() * 1.6).toFixed(2)}s;animation-delay:${(Math.random() * 0.6).toFixed(2)}s"></i>`).join(""));
+  }
+  b.classList.remove("on"); void b.offsetWidth; b.classList.add("on");
+  fanfare();
+}
 function showSound() { $("sound").textContent = soundOn ? "Sound on" : "Sound off"; $("sound").setAttribute("aria-pressed", soundOn); }
 function stopRoll() { clearTimeout(rolling); rolling = 0; $("num").classList.remove("spin"); $("qtext").classList.remove("rolling"); $("stage").classList.remove("drawing"); }
 function land() {
   stopRoll();
-  S.pos++; S.revealed = false; S.bingoSeen = false; render();
+  S.pos++; S.revealed = false; render();
   dingSound();
   if (still.matches) return;
   for (const id of ["num", "qtext"]) { const el = $(id); el.classList.remove("land"); void el.offsetWidth; el.classList.add("land"); }
@@ -568,7 +593,8 @@ $("show").addEventListener("click", () => { if (rolling) return; S.revealed = !S
 $("showcalled").addEventListener("change", e => { S.showCalled = e.target.checked; render(); });
 $("openall").addEventListener("click", () => { S.open = S.order.slice(0, S.pos + 1); render(); });
 $("closeall").addEventListener("click", () => { S.open = []; render(); });
-$("bingo").addEventListener("click", () => { S.bingoSeen = true; render(); });
+$("bingo").addEventListener("click", () => { S.bingoSeen = true; $("bingo").classList.remove("on"); });
+$("callbingo").addEventListener("click", () => celebrate("Check their card against the questions asked"));
 $("full").addEventListener("click", async () => {
   try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch (e) {}
 });

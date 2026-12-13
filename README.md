@@ -6,7 +6,8 @@ A single-page classroom bingo game for GCSE maths resit learners. Open `index.ht
 1. Pick a topic from the **Topic** dropdown (or *Mixed*). 25 answers appear on the board.
 2. Students choose **10 of the 25 answers** and write them on their card (or tap 10 on screen if playing on their own device).
 3. Press **Start calling questions**. Each question appears in the big panel; press **Reveal answer** when ready, then **Next question**.
-4. Every question asked is added as a numbered bubble in the **Questions asked** panel. Tap a bubble (or **Show all answers**) to check a student's bingo; tick **Highlight called answers** to mark them on the board.
+4. When a student shouts bingo, press **Bingo!** for a fanfare and confetti. (A student playing on their own screen triggers it automatically when all 10 of their answers are called and crossed off.)
+5. Every question asked is added as a numbered bubble in the **Questions asked** panel. Tap a bubble (or **Show all answers**) to check a student's bingo; tick **Highlight called answers** to mark them on the board.
 
 Keyboard: `N` / `→` next question, `A` reveal answer.
 
